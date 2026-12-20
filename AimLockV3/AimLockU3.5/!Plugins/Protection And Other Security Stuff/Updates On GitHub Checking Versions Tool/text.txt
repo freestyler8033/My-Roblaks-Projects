@@ -1,0 +1,137 @@
+﻿local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
+
+-- Твоя текущая локальная версия скрипта
+local CURRENT_VERSION = "3.1.2"
+
+-- Ссылка на API папки репозитория GitHub
+local REPO_API_URL = "https://api.github.com/repos/freestyler8033/AimLockV3/contents/"
+
+-- Функция для парсинга версий (с поддержкой alpha/beta, как мы делали раньше)
+local function parseVersion(versionStr)
+    versionStr = versionStr:gsub("%s+", "")
+    local mainPart, suffix = versionStr:match("^([%d%.]+)(.*)$")
+    mainPart = mainPart or versionStr
+    local major, minor, patch = mainPart:match("^(%d+)%.(%d+)%.(%d+)")
+    local suffixWeight = 0
+    if suffix:find("beta") then suffixWeight = -1 elseif suffix:find("alpha") then suffixWeight = -2 end
+    return { major = tonumber(major) or 0, minor = tonumber(minor) or 0, patch = tonumber(patch) or 0, weight = suffixWeight }
+end
+
+local function isNewer(currentVer, remoteVer)
+    local c, r = parseVersion(currentVer), parseVersion(remoteVer)
+    if r.major ~= c.major then return r.major > c.major end
+    if r.minor ~= c.minor then return r.minor > c.minor end
+    if r.patch ~= c.patch then return r.patch > c.patch end
+    return r.weight > c.weight
+end
+
+-- Шаг 1. Получаем список файлов из репозитория через GitHub API
+local success, response = pcall(function()
+    return game:HttpGet(REPO_API_URL .. "?nocache=" .. os.time())
+end)
+
+if not success or not response then
+    warn("[Updater] Не удалось подключиться к GitHub API")
+    return
+end
+
+local files = HttpService:JSONDecode(response)
+
+local remoteVersion = nil
+local remoteFileUrl = nil
+local fileName = nil
+
+-- Шаг 2. Ищем файл, который начинается с знака "!" (например, !3.1.3-beta.lua)
+for _, file in ipairs(files) do
+    if file.type == "file" and file.name:sub(1, 1) == "!" then
+        fileName = file.name -- Например: "!3.1.3-beta.lua"
+        remoteFileUrl = file.download_url -- Прямая ссылка (Raw) на этот файл
+        
+        -- Извлекаем версию из названия файла (все между "!" и ".lua")
+        remoteVersion = fileName:match("^!(.-)%.lua$")
+        break
+    end
+end
+
+-- Шаг 3. Если файл найден и его версия новее — запускаем процесс обновления
+if remoteVersion and isNewer(CURRENT_VERSION, remoteVersion) then
+    print("[Updater] Найдена новая версия: " .. remoteVersion .. " (" .. fileName .. ")")
+    
+    -- Удаляем старый UI, если он уже был
+    if CoreGui:FindFirstChild("UpdateUI") then CoreGui.UpdateUI:Destroy() end
+
+    -- Создаем минималистичный UI уведомления
+    local ScreenGui = Instance.new("ScreenGui", CoreGui)
+    ScreenGui.Name = "UpdateUI"
+    
+    local MainFrame = Instance.new("Frame", ScreenGui)
+    MainFrame.Size = UDim2.new(0, 340, 0, 100)
+    MainFrame.Position = UDim2.new(1, -360, 1, -120)
+    MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+    MainFrame.BorderSizePixel = 0
+    Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 8)
+    
+    -- Заголовок
+    local Title = Instance.new("TextLabel", MainFrame)
+    Title.Size = UDim2.new(1, -20, 0, 25)
+    Title.Position = UDim2.new(0, 10, 0, 12)
+    Title.BackgroundTransparency = 1
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Title.TextSize = 15
+    Title.Font = Enum.Font.GothamBold
+    Title.TextXAlignment = Enum.TextXAlignment.Left
+    Title.Text = "✨ Доступно обновление: " .. remoteVersion
+
+    local Desc = Instance.new("TextLabel", MainFrame)
+    Desc.Size = UDim2.new(1, -20, 0, 20)
+    Desc.Position = UDim2.new(0, 10, 0, 37)
+    Desc.BackgroundTransparency = 1
+    Desc.TextColor3 = Color3.fromRGB(160, 160, 170)
+    Desc.TextSize = 12
+    Desc.Font = Enum.Font.Gotham
+    Desc.TextXAlignment = Enum.TextXAlignment.Left
+    Desc.Text = "Файл в репозитории: " .. fileName
+
+    -- Кнопка обновления
+    local UpdateBtn = Instance.new("TextButton", MainFrame)
+    UpdateBtn.Size = UDim2.new(0, 155, 0, 28)
+    UpdateBtn.Position = UDim2.new(0, 10, 1, -38)
+    UpdateBtn.BackgroundColor3 = Color3.fromRGB(0, 162, 255)
+    UpdateBtn.Text = "Обновить и запустить"
+    UpdateBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    UpdateBtn.Font = Enum.Font.GothamSemibold
+    UpdateBtn.TextSize = 12
+    Instance.new("UICorner", UpdateBtn).CornerRadius = UDim.new(0, 6)
+
+    -- Кнопка закрытия
+    local CloseBtn = Instance.new("TextButton", MainFrame)
+    CloseBtn.Size = UDim2.new(0, 155, 0, 28)
+    CloseBtn.Position = UDim2.new(0, 175, 1, -38)
+    CloseBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+    CloseBtn.Text = "Позже"
+    CloseBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+    CloseBtn.Font = Enum.Font.GothamSemibold
+    CloseBtn.TextSize = 12
+    Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
+
+    -- События
+    CloseBtn.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
+    
+    UpdateBtn.MouseButton1Click:Connect(function()
+        UpdateBtn.Text = "Загрузка..."
+        local ok, newCode = pcall(function()
+            return game:HttpGet(remoteFileUrl)
+        end)
+        
+        if ok and newCode then
+            ScreenGui:Destroy()
+            -- Запускаем скачанный свежий код
+            loadstring(newCode)()
+        else
+            UpdateBtn.Text = "Ошибка скачивания!"
+        end
+    end)
+else
+    print("[Updater] Установлена актуальная версия скрипта.")
+end

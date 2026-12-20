@@ -1,0 +1,90 @@
+local Workspace = game:GetService("Workspace")
+
+local Color3_Yellow = Color3.fromRGB(240, 190, 60)
+local Color3_White = Color3.fromRGB(255, 255, 255)
+
+local TEXT_POSITIONS = {
+    Top = {
+        Position = UDim2.new(0.5, 0, 0.15, 0),
+        Rotation = 0                               
+    },
+    Bottom = {
+        Position = UDim2.new(0.5, 0, 0.85, 0),
+        Rotation = 180                             
+    },
+    Left = {
+        Position = UDim2.new(0.15, 0, 0.5, 0),
+        Rotation = -90                             
+    },
+    Right = {
+        Position = UDim2.new(0.85, 0, 0.5, 0),
+        Rotation = 90                              
+    }
+}
+
+local function addEdgeTexts(part)
+    if part:FindFirstChild("LeyakEdgeGui") then return end
+
+    local surfaceGui = Instance.new("SurfaceGui")
+    surfaceGui.Name = "LeyakEdgeGui"
+    surfaceGui.Face = Enum.NormalId.Top
+    surfaceGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+    surfaceGui.PixelsPerStud = 70 
+    surfaceGui.Parent = part
+
+    for _, config in pairs(TEXT_POSITIONS) do
+        local frame = Instance.new("Frame")
+        frame.Size = UDim2.new(1, 0, 0.4, 0)
+        frame.AnchorPoint = Vector2.new(0.5, 0.5)
+        frame.Position = config.Position
+        frame.BackgroundTransparency = 1
+        frame.Rotation = config.Rotation
+        frame.Parent = surfaceGui
+
+        local textLabel = Instance.new("TextLabel")
+        textLabel.Size = UDim2.new(1, 0, 1, 0)
+        textLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+        textLabel.Position = UDim2.new(0.5, 0, 0.5, 0)
+        textLabel.BackgroundTransparency = 1
+        textLabel.Text = "leyakᶠᶸᶜᵏᵧₒᵤ!"
+        textLabel.TextColor3 = Color3_White
+        
+        textLabel.TextScaled = false
+        textLabel.TextSize = 55 
+        textLabel.TextWrapped = false
+        textLabel.Font = Enum.Font.GothamBold
+        textLabel.Parent = frame
+    end
+end
+
+local function processPalette(model)
+    local mainPart = nil
+
+    for _, part in ipairs(model:GetDescendants()) do
+        if part:IsA("BasePart") then
+            -- Окрашиваем детали в жёлтый
+            part.Color = Color3_Yellow
+            
+            if not mainPart or part.Size.Magnitude > mainPart.Size.Magnitude then
+                mainPart = part
+            end
+        end
+    end
+
+    if mainPart then
+        addEdgeTexts(mainPart)
+    end
+end
+
+for _, obj in ipairs(Workspace:GetDescendants()) do
+    if obj.Name:lower():find("palette") or obj.Name:lower():find("pallet") then
+        processPalette(obj)
+    end
+end
+
+Workspace.DescendantAdded:Connect(function(obj)
+    if obj.Name:lower():find("palette") or obj.Name:lower():find("pallet") then
+        task.wait(0.05)
+        processPalette(obj)
+    end
+end)

@@ -1,0 +1,250 @@
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local CoreGui = game:GetService("CoreGui")
+
+local localPlayer = Players.LocalPlayer
+
+-- Настройки по умолчанию
+local config = {
+    Text = "leyakᶠᶸᶜᵏᵧₒᵤ!",[cite: 1]
+    Color = Color3.fromRGB(240, 190, 60),[cite: 1]
+    OnlyMyToys = true
+}
+
+local connections = {}
+
+--------------------------------------------------------------------------------
+-- 1. Скрипт кастомизации паллет
+--------------------------------------------------------------------------------
+
+local TEXT_POSITIONS = {
+    Top = { Position = UDim2.new(0.5, 0, 0.15, 0), Rotation = 0 },[cite: 1]
+    Bottom = { Position = UDim2.new(0.5, 0, 0.85, 0), Rotation = 180 },[cite: 1]
+    Left = { Position = UDim2.new(0.15, 0, 0.5, 0), Rotation = -90 },[cite: 1]
+    Right = { Position = UDim2.new(0.85, 0, 0.5, 0), Rotation = 90 }[cite: 1]
+}
+
+local function applyCustomization(model)
+    local mainPart = nil
+
+    for _, part in ipairs(model:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.Color = config.Color[cite: 1]
+            if not mainPart or part.Size.Magnitude > mainPart.Size.Magnitude then
+                mainPart = part[cite: 1]
+            end
+        end
+    end
+
+    if mainPart then
+        local surfaceGui = mainPart:FindFirstChild("LeyakEdgeGui")
+        if not surfaceGui then
+            surfaceGui = Instance.new("SurfaceGui")
+            surfaceGui.Name = "LeyakEdgeGui"
+            surfaceGui.Face = Enum.NormalId.Top[cite: 1]
+            surfaceGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud[cite: 1]
+            surfaceGui.PixelsPerStud = 70[cite: 1]
+            surfaceGui.Parent = mainPart[cite: 1]
+
+            for _, posConfig in pairs(TEXT_POSITIONS) do
+                local frame = Instance.new("Frame")
+                frame.Size = UDim2.new(1, 0, 0.4, 0)[cite: 1]
+                frame.AnchorPoint = Vector2.new(0.5, 0.5)[cite: 1]
+                frame.Position = posConfig.Position[cite: 1]
+                frame.BackgroundTransparency = 1[cite: 1]
+                frame.Rotation = posConfig.Rotation[cite: 1]
+                frame.Parent = surfaceGui[cite: 1]
+
+                local textLabel = Instance.new("TextLabel")
+                textLabel.Name = "CustomTextLabel"
+                textLabel.Size = UDim2.new(1, 0, 1, 0)[cite: 1]
+                textLabel.AnchorPoint = Vector2.new(0.5, 0.5)[cite: 1]
+                textLabel.Position = UDim2.new(0.5, 0, 0.5, 0)[cite: 1]
+                textLabel.BackgroundTransparency = 1[cite: 1]
+                textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)[cite: 1]
+                textLabel.TextSize = 55[cite: 1]
+                textLabel.Font = Enum.Font.GothamBold[cite: 1]
+                textLabel.Parent = frame[cite: 1]
+            end
+        end
+
+        for _, frame in ipairs(surfaceGui:GetChildren()) do
+            if frame:IsA("Frame") and frame:FindFirstChild("CustomTextLabel") then
+                frame.CustomTextLabel.Text = config.Text
+            end
+        end
+    end
+end
+
+local function isPallet(obj)
+    local name = obj.Name:lower()
+    return name:find("palette") or name:find("pallet")[cite: 1]
+end
+
+local function updateTargetFolder()
+    for _, conn in ipairs(connections) do
+        conn:Disconnect()
+    end
+    table.clear(connections)
+
+    local targetContainer = Workspace
+    if config.OnlyMyToys then
+        local folderName = localPlayer.Name .. "SpawnedInToys"[cite: 2]
+        targetContainer = Workspace:FindFirstChild(folderName) or Workspace:WaitForChild(folderName, 5)
+    end
+
+    if not targetContainer then return end
+
+    local function checkAndProcess(obj)
+        if isPallet(obj) then
+            task.wait(0.05)[cite: 1]
+            applyCustomization(obj)
+        end
+    end
+
+    for _, obj in ipairs(targetContainer:GetDescendants()) do
+        checkAndProcess(obj)
+    end
+
+    table.insert(connections, targetContainer.DescendantAdded:Connect(checkAndProcess))
+end
+
+local function refreshAllPallets()
+    updateTargetFolder()
+end
+
+--------------------------------------------------------------------------------
+-- 2. Интерфейс (UI)
+--------------------------------------------------------------------------------
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "PalletCustomizerGui"
+screenGui.ResetOnSpawn = false
+
+-- Защита UI от удаления через CoreGui (если возможно)
+pcall(function()
+    screenGui.Parent = CoreGui
+end)
+if not screenGui.Parent then
+    screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
+end
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 240, 0, 220)
+mainFrame.Position = UDim2.new(0.05, 0, 0.3, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 8)
+corner.Parent = mainFrame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundTransparency = 1
+title.Text = "Pallet Customizer"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 14
+title.Parent = mainFrame
+
+-- Поле ввода текста
+local textInput = Instance.new("TextBox")
+textInput.Size = UDim2.new(0.9, 0, 0, 35)
+textInput.Position = UDim2.new(0.05, 0, 0.18, 0)
+textInput.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+textInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+textInput.PlaceholderText = "Введите текст..."
+textInput.Text = config.Text
+textInput.Font = Enum.Font.Gotham
+textInput.TextSize = 13
+textInput.Parent = mainFrame
+
+local textCorner = Instance.new("UICorner")
+textCorner.CornerRadius = UDim.new(0, 6)
+textCorner.Parent = textInput
+
+-- Поле ввода цвета (RGB)
+local colorInput = Instance.new("TextBox")
+colorInput.Size = UDim2.new(0.9, 0, 0, 35)
+colorInput.Position = UDim2.new(0.05, 0, 0.38, 0)
+colorInput.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+colorInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+colorInput.PlaceholderText = "RGB (например: 240, 190, 60)"
+colorInput.Text = "240, 190, 60"
+colorInput.Font = Enum.Font.Gotham
+colorInput.TextSize = 13
+colorInput.Parent = mainFrame
+
+local colorCorner = Instance.new("UICorner")
+colorCorner.CornerRadius = UDim.new(0, 6)
+colorCorner.Parent = colorInput
+
+-- Toggle: Только мои игрушки
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(0.9, 0, 0, 35)
+toggleBtn.Position = UDim2.new(0.05, 0, 0.58, 0)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(50, 150, 80)
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.Text = "Only My Toys: ON"
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.TextSize = 12
+toggleBtn.Parent = mainFrame
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 6)
+toggleCorner.Parent = toggleBtn
+
+-- Кнопка принудительного обновления
+local applyBtn = Instance.new("TextButton")
+applyBtn.Size = UDim2.new(0.9, 0, 0, 30)
+applyBtn.Position = UDim2.new(0.05, 0, 0.8, 0)
+applyBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 200)
+applyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+applyBtn.Text = "Обновить паллеты"
+applyBtn.Font = Enum.Font.GothamBold
+applyBtn.TextSize = 12
+applyBtn.Parent = mainFrame
+
+local applyCorner = Instance.new("UICorner")
+applyCorner.CornerRadius = UDim.new(0, 6)
+applyCorner.Parent = applyBtn
+
+--------------------------------------------------------------------------------
+-- 3. Слушатели событий UI
+--------------------------------------------------------------------------------
+
+textInput:GetPropertyChangedSignal("Text"):Connect(function()
+    config.Text = textInput.Text
+    refreshAllPallets()
+end)
+
+colorInput:GetPropertyChangedSignal("Text"):Connect(function()
+    local r, g, b = colorInput.Text:match("(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+    if r and g and b then
+        config.Color = Color3.fromRGB(tonumber(r), tonumber(g), tonumber(b))
+        refreshAllPallets()
+    end
+end)
+
+toggleBtn.MouseButton1Click:Connect(function()
+    config.OnlyMyToys = not config.OnlyMyToys
+    if config.OnlyMyToys then
+        toggleBtn.Text = "Only My Toys: ON"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(50, 150, 80)
+    else
+        toggleBtn.Text = "Only My Toys: OFF"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(150, 50, 50)
+    end
+    refreshAllPallets()
+end)
+
+applyBtn.MouseButton1Click:Connect(function()
+    refreshAllPallets()
+end)
+
+-- Старт
+updateTargetFolder()
