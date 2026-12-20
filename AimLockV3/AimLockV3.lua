@@ -1,3 +1,5 @@
 print("Nothing to show you here yet. WIP.")
 print("I'll just be updating this file once the new feature added or the bug fixed.")
 print(":D")
+pring("Maybe I should do 2 variations of that. I originally intended this to be with Obsidian UI and the custom self-made UI. The Obsidian may load longer by some time, but it is overall better, and already working thing with (almost) everything I want.")
+print("But nah, I'll do the Obsidian version first, and find a way to show the changelog as the .md file inside the UI. That would be interesting to explore.")
